@@ -1,0 +1,9 @@
+fastapi
+uvicorn
+httpx
+numpy
+pypdf
+python-multipart
+scikit-learn
+# Optional: local biomedical embeddings (otherwise a TF-IDF fallback is used)
+# sentence-transformers

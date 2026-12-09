@@ -1,0 +1,8 @@
+[
+ {"question": "What is the first-line treatment for hypertension?", "in_scope": true},
+ {"question": "Which drugs are contraindicated in pregnancy?", "in_scope": true},
+ {"question": "When is a hypertensive emergency suspected?", "in_scope": true},
+ {"question": "What is recommended after a heart attack?", "in_scope": true, "note": "synonym: MI"},
+ {"question": "How do I treat type 2 diabetes with insulin?", "in_scope": false},
+ {"question": "What is the capital of France?", "in_scope": false}
+]

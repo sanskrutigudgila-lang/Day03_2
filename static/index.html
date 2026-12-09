@@ -1,0 +1,38 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Healthcare HyDE RAG</title>
+<style>
+ body{font:15px system-ui;max-width:860px;margin:2rem auto;padding:0 1rem;color:#222}
+ section{border:1px solid #ddd;border-radius:8px;padding:1rem;margin-bottom:1rem}
+ textarea{width:100%;box-sizing:border-box} pre{white-space:pre-wrap;background:#f6f6f6;padding:.6rem;border-radius:6px}
+ .meta{color:#666;font-size:13px} .warn{color:#a50}
+</style>
+<h1>Healthcare document Q&amp;A</h1>
+<p class="warn">Clinical decision support only. Do not upload real patient data without a compliance review.</p>
+<section><b>1. Upload documents</b> (PDF, TXT, MD)<br>
+ <input type="file" id="files" multiple> <button onclick="up()">Upload</button>
+ <div id="docs" class="meta"></div></section>
+<section><b>2. Ask a question</b>
+ <textarea id="q" rows="3"></textarea><button onclick="ask()">Ask</button></section>
+<div id="out"></div>
+<script>
+const esc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+async function docs(){const r=await (await fetch('/api/docs')).json();
+ document.getElementById('docs').innerHTML='Embedder: '+esc(r.embedder)+'<br>'+
+  r.docs.map(d=>esc(d.doc_name)+' ('+d.chunks+' chunks) <a href="#" onclick="del(\''+d.doc_id+'\')">remove</a>').join('<br>');}
+async function del(id){await fetch('/api/docs/'+id,{method:'DELETE'});docs();}
+async function up(){const fd=new FormData();for(const f of document.getElementById('files').files)fd.append('files',f);
+ const r=await fetch('/api/upload',{method:'POST',body:fd});if(!r.ok)alert(await r.text());docs();}
+async function ask(){const out=document.getElementById('out');out.textContent='Working...';
+ const r=await fetch('/api/query',{method:'POST',headers:{'Content-Type':'application/json'},
+  body:JSON.stringify({question:document.getElementById('q').value})});
+ if(!r.ok){out.textContent=await r.text();return;}
+ const d=await r.json();
+ out.innerHTML='<section><b>Answer</b><pre>'+esc(d.answer)+'</pre>'+
+  (d.notes.length?'<div class="meta warn">'+d.notes.map(esc).join('<br>')+'</div>':'')+'</section>'+
+  d.hypotheses.map(h=>'<section><b>#'+h.rank+'</b> confidence '+h.confidence+
+   ' <span class="meta">(retrieval '+h.retrieval_support+', LLM '+h.llm_confidence+')</span><pre>'+esc(h.hypothesis)+'</pre>'+
+   h.evidence.map(e=>'<div class="meta">'+esc(e.doc_name)+', p. '+e.page+', sim '+e.similarity+'</div><pre>'+esc(e.text)+'</pre>').join('')+
+   '</section>').join('');}
+docs();
+</script>
